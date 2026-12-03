@@ -85,6 +85,10 @@ interface MessageDocument {
  * Stable ID for a one-to-one chat. Legacy random-ID chats remain readable,
  * while all newly-created conversations converge on one document.
  */
+/** Date and time for chat messages and conversation lists, e.g. "1 Dec 2026, 16:05" (en-GB, 24-hour). */
+export const formatChatDateTime = (date: Date | undefined | null): string | undefined =>
+  date ? date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : undefined;
+
 export function getCanonicalChatId(userId1: string, userId2: string): string {
   return `dm_${[userId1, userId2].sort().map(encodeURIComponent).join('__')}`;
 }
@@ -278,9 +282,9 @@ export function subscribeToMessages(
         id: doc.id,
         senderId: data.senderId,
         text: data.text,
-        timestamp: data.timestamp?.toDate?.()?.toLocaleString() || 'Just now',
+        timestamp: formatChatDateTime(data.timestamp?.toDate?.()) || 'Just now',
         timestampMillis: timestampMillis(data.timestamp),
-        editedAt: data.editedAt?.toDate?.()?.toLocaleString(),
+        editedAt: formatChatDateTime(data.editedAt?.toDate?.()),
         type: data.type as any, // Cast to any to avoid strict type issues with location types not in MessageDocument strict def if I missed updating it there
         fileUrl: data.fileUrl,
         fileName: data.fileName,
@@ -330,7 +334,7 @@ export function subscribeToChats(
         partnerName: partnerDetails?.name || 'Unknown',
         partnerPhoto: partnerDetails?.photo || '',
         lastMessage: data.lastMessage || 'No messages yet',
-        timestamp: data.lastMessageTime?.toDate?.()?.toLocaleString() || '',
+        timestamp: formatChatDateTime(data.lastMessageTime?.toDate?.()) || '',
         unreadCount: data.unreadCount?.[userId] || 0,
         isLocked: false, // You can add premium logic here
       };
