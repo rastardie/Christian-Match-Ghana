@@ -222,6 +222,7 @@ import { useInactivityLogout } from './hooks/useInactivityLogout';
 import MessageNotificationBell, { type MessageNotificationItem } from './components/MessageNotificationBell';
 import InstallAppOptions from './components/InstallAppOptions';
 import { playRingtone } from './services/ringtoneService';
+import PhotoViewer from './components/PhotoViewer';
 import { App as CapacitorApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import {
@@ -4468,6 +4469,7 @@ const ProfileView = ({
   const [showSettings, setShowSettings] = React.useState(false);
   // Photos that fail to load are hidden, so no broken image or alt text shows.
   const [brokenPhotos, setBrokenPhotos] = React.useState<Record<string, boolean>>({});
+  const [viewer, setViewer] = React.useState<{ photos: string[]; url: string } | null>(null);
   const markPhotoBroken = (url: string) => setBrokenPhotos((previous) => ({ ...previous, [url]: true }));
   const [isDarkMode, setIsDarkMode] = React.useState(false);
 
@@ -4651,12 +4653,19 @@ const ProfileView = ({
 
           <div className="cmg-profile-banner relative h-40 w-full overflow-hidden rounded-[2rem] shadow-[0_18px_44px_rgba(9,40,71,0.22)]">
             {user.photos?.[1] && !brokenPhotos[user.photos[1]] ? (
-              <img
-                src={user.photos[1]}
-                className="h-full w-full object-cover"
-                alt=""
-                onError={() => markPhotoBroken(user.photos[1])}
-              />
+              <button
+                type="button"
+                onClick={() => setViewer({ photos: user.photos, url: user.photos[1] })}
+                aria-label="View cover photo full size"
+                className="block h-full w-full"
+              >
+                <img
+                  src={user.photos[1]}
+                  className="h-full w-full object-cover"
+                  alt=""
+                  onError={() => markPhotoBroken(user.photos[1])}
+                />
+              </button>
             ) : null}
           </div>
         </div>
@@ -4665,17 +4674,32 @@ const ProfileView = ({
         <div className="flex justify-center -mt-14">
           <div className="cmg-profile-avatar flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-white shadow-[0_15px_40px_rgba(9,40,71,0.25)] z-20">
             {user.photos?.[0] && !brokenPhotos[user.photos[0]] ? (
-              <img
-                src={user.photos[0]}
-                className="h-full w-full object-cover"
-                alt={`${firstName} profile photo`}
-                onError={() => markPhotoBroken(user.photos[0])}
-              />
+              <button
+                type="button"
+                onClick={() => setViewer({ photos: user.photos, url: user.photos[0] })}
+                aria-label="View profile photo full size"
+                className="block h-full w-full"
+              >
+                <img
+                  src={user.photos[0]}
+                  className="h-full w-full object-cover"
+                  alt={`${firstName} profile photo`}
+                  onError={() => markPhotoBroken(user.photos[0])}
+                />
+              </button>
             ) : (
               <span className="text-3xl font-black tracking-tight text-white">{initials}</span>
             )}
           </div>
         </div>
+        {viewer && (
+          <PhotoViewer
+            photos={viewer.photos || []}
+            initialUrl={viewer.url}
+            onClose={() => setViewer(null)}
+            label={`${firstName} photos`}
+          />
+        )}
       </div>
 
       {/* Scrollable body */}
@@ -5164,11 +5188,18 @@ const ProfileView = ({
                     key={i}
                     className="aspect-[3/4] rounded-2xl overflow-hidden bg-gray-100"
                   >
-                    <img
-                      src={p}
-                      className="w-full h-full object-cover"
-                      alt={`Photo ${i + 1}`}
-                    />
+                    <button
+                      type="button"
+                      onClick={() => setViewer({ photos: user.photos || [], url: p })}
+                      aria-label={`View photo ${i + 1} full size`}
+                      className="block h-full w-full"
+                    >
+                      <img
+                        src={p}
+                        className="w-full h-full object-cover"
+                        alt={`Photo ${i + 1}`}
+                      />
+                    </button>
                   </div>
                 ))}
               {!(
@@ -6028,6 +6059,7 @@ const PublicProfileView = ({
   onBlock?: (userId: string) => void;
 }) => {
   const [showMenu, setShowMenu] = useState(false);
+  const [viewer, setViewer] = useState<{ photos: string[]; url: string } | null>(null);
 
   const handleBlockUser = () => {
     setShowMenu(false);
@@ -6072,12 +6104,21 @@ const PublicProfileView = ({
 
         {/* Header / Cover */}
         <div className="relative h-80 bg-brand-blue shrink-0">
-          <img
-            src={profile.photos?.[1] || profile.photos?.[0]}
-            className="w-full h-full object-cover opacity-90"
-            alt="Cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+          {(profile.photos?.[1] || profile.photos?.[0]) && (
+            <button
+              type="button"
+              onClick={() => setViewer({ photos: profile.photos || [], url: profile.photos?.[1] || profile.photos?.[0] })}
+              aria-label="View cover photo full size"
+              className="absolute inset-0 block"
+            >
+              <img
+                src={profile.photos?.[1] || profile.photos?.[0]}
+                className="w-full h-full object-cover opacity-90"
+                alt="Cover"
+              />
+            </button>
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
 
           {/* Navigation Buttons */}
           <div className="absolute top-6 left-6 z-30">
@@ -6099,13 +6140,30 @@ const PublicProfileView = ({
 
           {/* Profile Photo */}
           <div className="absolute bottom-[-50px] left-1/2 -translate-x-1/2 border-4 border-white rounded-full overflow-hidden w-36 h-36 shadow-[0_15px_40px_rgba(0,0,0,0.3)] bg-white z-20">
-            <img
-              src={profile.photos?.[0]}
-              className="w-full h-full object-cover"
-              alt="Profile"
-            />
+            {profile.photos?.[0] && (
+              <button
+                type="button"
+                onClick={() => setViewer({ photos: profile.photos || [], url: profile.photos[0] })}
+                aria-label="View profile photo full size"
+                className="block h-full w-full"
+              >
+                <img
+                  src={profile.photos[0]}
+                  className="w-full h-full object-cover"
+                  alt="Profile"
+                />
+              </button>
+            )}
           </div>
         </div>
+        {viewer && (
+          <PhotoViewer
+            photos={viewer.photos}
+            initialUrl={viewer.url}
+            onClose={() => setViewer(null)}
+            label={`${profile.name || 'Member'} photos`}
+          />
+        )}
 
         <div className="pt-16 p-8 space-y-8">
           {/* Name & Basic Info */}
@@ -6196,7 +6254,14 @@ const PublicProfileView = ({
               <div className="grid grid-cols-2 gap-3">
                 {profile.photos.slice(1).map((photo: string, i: number) => (
                   <div key={i} className="rounded-2xl overflow-hidden h-40">
-                    <img src={photo} className="w-full h-full object-cover" alt="Gallery" />
+                    <button
+                      type="button"
+                      onClick={() => setViewer({ photos: profile.photos || [], url: photo })}
+                      aria-label={`View gallery photo ${i + 1} full size`}
+                      className="block h-full w-full"
+                    >
+                      <img src={photo} className="w-full h-full object-cover" alt="Gallery" />
+                    </button>
                   </div>
                 ))}
               </div>
