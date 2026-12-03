@@ -6973,17 +6973,17 @@ const ChatListItem = ({
         )}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex justify-between items-center mb-1">
-          <h3 className="font-bold text-gray-900 text-sm">
+        <div className="flex justify-between items-start gap-2 mb-1">
+          <h3 className="font-bold text-gray-900 text-sm truncate min-w-0">
             {chat.partnerName || `Partner ${chat.partnerId}`}
           </h3>
-          <p className={`text-[10.8px] font-bold normal-case italic tracking-wide ${presence.isOnline ? 'text-green-500' : 'text-gray-400'}`}>
-            {formatPresenceLabel(presence)}
-          </p>
-          <span className="text-[10px] text-gray-400 font-black uppercase tracking-widest">
-            {chat.timestamp}
+          <span className="shrink-0 whitespace-nowrap text-[11px] font-bold text-gray-500 tabular-nums">
+            {chat.timestamp || '—'}
           </span>
         </div>
+        <p className={`mb-1 text-[10.8px] font-bold normal-case italic tracking-wide ${presence.isOnline ? 'text-green-500' : 'text-gray-400'}`}>
+          {formatPresenceLabel(presence)}
+        </p>
         <p className="text-xs text-gray-500 truncate font-medium">
           {chat.lastMessage || 'No messages yet'}
         </p>
